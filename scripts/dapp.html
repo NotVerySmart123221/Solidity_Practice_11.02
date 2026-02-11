@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>sample contract</title>
+</head>
+<body>
+    <h1>storage</h1>
+    <div>
+        <input type="text" id="p_name" placeholder="name">
+        <input type="text" id="p_desc" placeholder="description">
+        <input type="text" id="p_img" placeholder="image url">
+        <button id="add_btn">set value</button>
+    </div>
+    <br>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>name</th>
+                <th>description</th>
+                <th>account</th>
+                <th>timestamp</th>
+                <th>image</th>
+            </tr>
+        </thead>
+        <tbody id="product_list"></tbody>
+    </table>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.15.0/ethers.umd.min.js"></script>
+    <script src="contract_abi.js"></script>
+    
+    <script>
+        const contract_address = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+        async function start() {
+            if (!window.ethereum) return;
+            const provider = new ethers.BrowserProvider(window.ethereum);
+
+            document.getElementById("add_btn").onclick = async () => {
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                const signer = await provider.getSigner();
+                const contract = new ethers.Contract(contract_address, abi, signer);
+                
+                const name = document.getElementById('p_name').value;
+                const desc = document.getElementById('p_desc').value;
+                const img = document.getElementById('p_img').value;
+
+                const tx = await contract.addProduct(name, desc, img);
+                await tx.wait();
+                render(); 
+            };
+
+            async function render() {
+                const contract = new ethers.Contract(contract_address, abi, provider);
+                const products = await contract.getAllProducts();
+                const list = document.getElementById('product_list');
+                list.innerHTML = "";
+
+                products.forEach(p => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${p.name}</td>
+                        <td>${p.description}</td>
+                        <td>${p.creator}</td>
+                        <td>${Number(p.timestamp)}</td>
+                        <td><img src="${p.imageUrl}" width="50"></td>
+                    `;
+                    list.appendChild(row);
+                });
+            }
+            render();
+        }
+        start();
+    </script>
+</body>
+</html>
